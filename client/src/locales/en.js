@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -106,6 +107,7 @@ export default {
     title: 'Orders',
     description: 'View and manage customer orders',
     allOrders: 'All Orders',
+    submittedOrders: 'Submitted Orders',
     totalOrders: 'Total Orders',
     totalRevenue: 'Total Revenue',
     avgOrderValue: 'Avg Order Value',
@@ -125,7 +127,37 @@ export default {
       totalValue: 'Total Value',
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
-      actualDelivery: 'Actual Delivery'
+      actualDelivery: 'Actual Delivery',
+      leadTime: 'Lead Time'
+    }
+  },
+
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and order recommended items from the demand forecast',
+    budgetTitle: 'Available Budget',
+    budgetHelp: 'Drag to set how much you can spend on restocking',
+    recommendationsTitle: 'Recommended Restock',
+    recommendationsHelp: 'Items with the largest demand gap, prioritized within your budget',
+    noRecommendations: 'No items fit within the current budget. Increase the budget to see recommendations.',
+    noCandidates: 'No items currently need restocking based on the demand forecast.',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing Order...',
+    orderSubmitted: 'Restocking order {orderNumber} submitted. View it in the Orders tab.',
+    recommendedSpend: 'Recommended Spend',
+    remainingBudget: 'Remaining Budget',
+    itemsSelected: 'Items Selected',
+    maxLeadTime: 'Max Lead Time',
+    days: 'days',
+    table: {
+      sku: 'SKU',
+      itemName: 'Item Name',
+      demandGap: 'Demand Gap',
+      restockQty: 'Restock Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time'
     }
   },
 

@@ -2,9 +2,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
+from datetime import datetime, timedelta
 from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
 
 app = FastAPI(title="Factory Inventory Management System")
+
+# In-memory store for restocking orders submitted via the Restocking tab.
+# Lives only for the duration of the server process (resets on restart).
+submitted_orders: list = []
 
 # Quarter mapping for date filtering
 QUARTER_MAP = {
@@ -89,6 +94,8 @@ class DemandForecast(BaseModel):
     forecasted_demand: int
     trend: str
     period: str
+    unit_cost: float
+    lead_time_days: int
 
 class BacklogItem(BaseModel):
     id: str
@@ -119,6 +126,31 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+class RestockingOrderItem(BaseModel):
+    item_sku: str
+    item_name: str
+    quantity: int
+    unit_cost: float
+    lead_time_days: int
+
+class CreateRestockingOrderRequest(BaseModel):
+    budget: float
+    items: List[RestockingOrderItem]
+
+class SubmittedOrder(BaseModel):
+    id: str
+    order_number: str
+    customer: str
+    items: List[dict]
+    status: str
+    order_date: str
+    expected_delivery: str
+    total_value: float
+    actual_delivery: Optional[str] = None
+    warehouse: Optional[str] = None
+    category: Optional[str] = None
+    max_lead_time_days: int
 
 # API endpoints
 @app.get("/")
@@ -165,6 +197,49 @@ def get_order(order_id: str):
 def get_demand_forecasts():
     """Get demand forecasts"""
     return demand_forecasts
+
+@app.get("/api/restocking/orders", response_model=List[SubmittedOrder])
+def get_restocking_orders():
+    """Get restocking orders submitted via the Restocking tab (in-memory)."""
+    return submitted_orders
+
+@app.post("/api/restocking/orders", response_model=SubmittedOrder)
+def create_restocking_order(request: CreateRestockingOrderRequest):
+    """Create a restocking order from the recommended items and store it in memory."""
+    if not request.items:
+        raise HTTPException(status_code=400, detail="A restocking order must contain at least one item")
+
+    now = datetime.now()
+    max_lead_time = max(item.lead_time_days for item in request.items)
+    expected_delivery = now + timedelta(days=max_lead_time)
+    total_value = round(sum(item.quantity * item.unit_cost for item in request.items), 2)
+
+    sequence = len(submitted_orders) + 1
+    order = {
+        "id": f"restock-{sequence}",
+        "order_number": f"REST-2025-{sequence:04d}",
+        "customer": "Internal Restocking",
+        "items": [
+            {
+                "sku": item.item_sku,
+                "name": item.item_name,
+                "quantity": item.quantity,
+                "unit_price": item.unit_cost
+            }
+            for item in request.items
+        ],
+        "status": "Processing",
+        "order_date": now.strftime("%Y-%m-%dT%H:%M:%S"),
+        "expected_delivery": expected_delivery.strftime("%Y-%m-%dT%H:%M:%S"),
+        "total_value": total_value,
+        "actual_delivery": None,
+        "warehouse": None,
+        "category": None,
+        "max_lead_time_days": max_lead_time
+    }
+
+    submitted_orders.append(order)
+    return order
 
 @app.get("/api/backlog", response_model=List[BacklogItem])
 def get_backlog():
